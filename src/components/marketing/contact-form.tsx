@@ -1,19 +1,49 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { sendContactMessageAction } from "@/app/contact/actions";
+import { useLocale } from "@/components/locale-provider";
 import { Roll } from "@/components/marketing/roll";
+import { whatsappLink } from "@/lib/clinic-profile";
 import { initialContactState } from "@/lib/form-state";
 
-const HEARD = [
-  "Search engine",
-  "Social media",
-  "Word of mouth",
-  "Advertisement",
-  "Walk in",
-  "Other",
-];
+const COPY = {
+  en: {
+    firstName: "First Name*",
+    lastName: "Last Name*",
+    email: "Email*",
+    phone: "Phone",
+    hear: "How did you hear about us?",
+    selectOne: "Select one...",
+    heard: ["Search engine", "Social media", "Word of mouth", "Advertisement", "Walk in", "Other"],
+    subject: "Subject*",
+    message: "Message*",
+    messagePlaceholder: "Start typing your message...",
+    sending: "Sending...",
+    submit: "Submit",
+    whatsappNote: "For the fastest reply, send the same message to the front desk on WhatsApp:",
+    whatsappButton: "Send on WhatsApp",
+    whatsappIntro: "Hello NUV, I sent a message through the website:",
+  },
+  ar: {
+    firstName: "الاسم الأول*",
+    lastName: "اسم العائلة*",
+    email: "البريد الإلكتروني*",
+    phone: "رقم الجوال",
+    hear: "كيف عرفت عنا؟",
+    selectOne: "اختر واحداً...",
+    heard: ["محرك بحث", "مواقع التواصل الاجتماعي", "من صديق أو قريب", "إعلان", "مررت بالعيادة", "غير ذلك"],
+    subject: "الموضوع*",
+    message: "الرسالة*",
+    messagePlaceholder: "اكتب رسالتك هنا...",
+    sending: "جارٍ الإرسال...",
+    submit: "إرسال",
+    whatsappNote: "لأسرع رد، أرسل نفس الرسالة لمكتب الاستقبال على واتساب:",
+    whatsappButton: "أرسل على واتساب",
+    whatsappIntro: "مرحباً NUV، أرسلت رسالة عبر الموقع:",
+  },
+} as const;
 
 /**
  * The reference contact form in full: paired name and contact rows, a
@@ -22,15 +52,25 @@ const HEARD = [
  * with a single hairline under every row.
  */
 export function ContactForm() {
+  const lang = useLocale();
+  const t = COPY[lang];
+  const [draft, setDraft] = useState<{ name: string; subject: string; message: string } | null>(null);
   const [state, formAction, pending] = useActionState(
     sendContactMessageAction,
     initialContactState,
   );
 
   if (state.status === "success") {
+    const text = draft
+      ? `${t.whatsappIntro}\n${draft.name}\n${draft.subject}\n\n${draft.message}`
+      : t.whatsappIntro;
     return (
-      <div className="flex min-h-[20rem] items-start border-t border-[color:var(--ref-border)] pt-6">
+      <div className="flex min-h-[20rem] flex-col items-start gap-5 border-t border-[color:var(--ref-border)] pt-6">
         <p className="paragraph-lg text-[color:var(--ref-gold)]">{state.message}</p>
+        <p className="paragraph-md max-w-[40ch]">{t.whatsappNote}</p>
+        <a href={whatsappLink(text)} target="_blank" rel="noreferrer" className="button">
+          <Roll>{t.whatsappButton}</Roll>
+        </a>
       </div>
     );
   }
@@ -39,10 +79,24 @@ export function ContactForm() {
     state.errors?.[name] ? <span className="input-error">{state.errors[name]}</span> : null;
 
   return (
-    <form action={formAction} noValidate className="form-contact">
+    <form
+      action={formAction}
+      noValidate
+      className="form-contact"
+      onSubmit={(event) => {
+        const data = new FormData(event.currentTarget);
+        const value = (key: string) => String(data.get(key) ?? "").trim();
+        setDraft({
+          name: `${value("firstName")} ${value("lastName")}`.trim(),
+          subject: value("subject"),
+          message: value("message"),
+        });
+      }}
+    >
+      <input type="hidden" name="locale" value={lang} />
       <div className="input-group cell-divide">
         <label htmlFor="firstName" className="input-label">
-          First Name*
+          {t.firstName}
         </label>
         <input
           id="firstName"
@@ -59,7 +113,7 @@ export function ContactForm() {
 
       <div className="input-group">
         <label htmlFor="lastName" className="input-label">
-          Last Name*
+          {t.lastName}
         </label>
         <input
           id="lastName"
@@ -76,12 +130,13 @@ export function ContactForm() {
 
       <div className="input-group cell-divide">
         <label htmlFor="email" className="input-label">
-          Email*
+          {t.email}
         </label>
         <input
           id="email"
           name="email"
           type="email"
+          dir="ltr"
           required
           maxLength={256}
           autoComplete="email"
@@ -93,12 +148,13 @@ export function ContactForm() {
 
       <div className="input-group">
         <label htmlFor="phone" className="input-label">
-          Phone
+          {t.phone}
         </label>
         <input
           id="phone"
           name="phone"
           type="tel"
+          dir="ltr"
           maxLength={256}
           autoComplete="tel"
           className="input-form"
@@ -109,11 +165,11 @@ export function ContactForm() {
 
       <div className="input-group col-span-full">
         <label htmlFor="hear" className="input-label">
-          How did you hear about us?
+          {t.hear}
         </label>
         <select id="hear" name="hear" defaultValue="" className="input">
-          <option value="">Select one...</option>
-          {HEARD.map((option) => (
+          <option value="">{t.selectOne}</option>
+          {t.heard.map((option) => (
             <option key={option} value={option}>
               {option}
             </option>
@@ -123,7 +179,7 @@ export function ContactForm() {
 
       <div className="input-group col-span-full">
         <label htmlFor="subject" className="input-label">
-          Subject*
+          {t.subject}
         </label>
         <input
           id="subject"
@@ -139,14 +195,14 @@ export function ContactForm() {
 
       <div className="input-group textarea col-span-full">
         <label htmlFor="message" className="input-label">
-          Message*
+          {t.message}
         </label>
         <textarea
           id="message"
           name="message"
           required
           maxLength={5000}
-          placeholder="Start typing your message..."
+          placeholder={t.messagePlaceholder}
           className="input-form-message"
           aria-invalid={state.errors?.message ? true : undefined}
         />
@@ -161,7 +217,7 @@ export function ContactForm() {
 
       <div className="col-span-full mt-8">
         <button type="submit" disabled={pending} className="button">
-          <Roll>{pending ? "Sending..." : "Submit"}</Roll>
+          <Roll>{pending ? t.sending : t.submit}</Roll>
         </button>
       </div>
     </form>

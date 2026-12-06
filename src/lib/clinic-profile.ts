@@ -5,8 +5,11 @@ export const CLINIC_PROFILE = {
   tagline: "Dentistry that feels unhurried.",
   phone: "+970 599 608 181",
   phoneHref: "tel:+970599608181",
+  /** WhatsApp chat link (wa.me needs the number without "+" or spaces). */
+  whatsappHref: "https://wa.me/970599608181",
+  mapsHref: "https://www.google.com/maps/search/?api=1&query=Khan+Yunis+Gaza+Palestine",
   email: "bood68155@gmail.com",
-  instagram: "https://www.instagram.com/nuv.562?rpxt=bGs3Yzl1NDFkYWFw",
+  instagram: "https://www.instagram.com/nuv.562",
   instagramHandle: "@nuv.562",
   address: ["Khan Yunis", "Gaza, Palestine"],
   hours: [
@@ -62,3 +65,8 @@ export const CLINIC_PROFILE = {
     },
   ],
 } as const;
+
+/** WhatsApp chat link with a pre-filled first message. */
+export function whatsappLink(message: string): string {
+  return `${CLINIC_PROFILE.whatsappHref}?text=${encodeURIComponent(message)}`;
+}

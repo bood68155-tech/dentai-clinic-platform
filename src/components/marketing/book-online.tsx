@@ -4,20 +4,22 @@ import Image from "next/image";
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { bookAppointmentAction } from "@/app/book/actions";
+import { useLocale, useUi } from "@/components/locale-provider";
 import { RollingChip, RollingLabel } from "@/components/rolling-label";
 import { CLINIC_PROFILE } from "@/lib/clinic-profile";
 import { initialBookingState } from "@/lib/form-state";
+import { intlLocale, type Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-const TZ = "America/New_York";
+const TZ = "Asia/Gaza";
 const SLOT_MINUTES = 45;
 const DAYS_AHEAD = 60;
 
-const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-const WEEKDAY_INITIALS = ["M", "T", "W", "T", "F", "S", "S"];
+function monthName(lang: Locale, month: number, style: "long" | "short" = "long"): string {
+  return new Intl.DateTimeFormat(intlLocale(lang), { month: style, timeZone: "UTC" }).format(
+    new Date(Date.UTC(2026, month, 15)),
+  );
+}
 
 type Day = { y: number; m: number; d: number };
 
@@ -109,6 +111,9 @@ export function BookOnline() {
   const [selected, setSelected] = useState<Day | null>(null);
   const [slot, setSlot] = useState<string | null>(null);
   const [clock, setClock] = useState("");
+  const lang = useLocale();
+  const ui = useUi();
+  const t = ui.booking;
   const [state, formAction, pending] = useActionState(
     bookAppointmentAction,
     initialBookingState,
@@ -181,7 +186,7 @@ export function BookOnline() {
               <button
                 type="button"
                 onClick={close}
-                aria-label="Close booking"
+                aria-label={t.closeLabel}
                 className="grid size-8 place-items-center border border-paper/40 text-paper transition-colors hover:bg-paper hover:text-forest"
               >
                 ✕
@@ -197,9 +202,9 @@ export function BookOnline() {
                 className="size-10 object-cover"
               />
               <span>
-                <b className="block text-[13px] font-bold text-paper">The front desk</b>
+                <b className="block text-[13px] font-bold text-paper">{t.frontDesk}</b>
                 <em className="mt-0.5 block text-[8.5px] uppercase not-italic tracking-[0.08em] text-paper/60">
-                  {CLINIC_PROFILE.address[0]}
+                  {t.city}
                 </em>
               </span>
             </div>
@@ -209,29 +214,28 @@ export function BookOnline() {
                 id="bookingTitle"
                 className="text-paper"
               >
-                Book an appointment
+                {t.title}
               </h2>
               <p className="mt-3 max-w-[34ch] font-editorial text-[1.05rem] leading-[1.5] text-paper/75">
-                Choose a time, then tell us who to expect. We confirm every request by
-                phone or email the same working day — no payment needed to hold a slot.
+                {t.intro}
               </p>
             </div>
 
             <ul className="border-t border-paper/25">
               <li className="flex items-baseline justify-between gap-4 border-b border-paper/20 py-2.5 text-[9px] uppercase tracking-[0.08em] text-paper/60">
-                Visit <b className="text-[11.5px] font-medium normal-case tracking-normal text-paper">{SLOT_MINUTES} min · In clinic</b>
+                {t.visit} <b className="text-[11.5px] font-medium normal-case tracking-normal text-paper">{t.visitValue(SLOT_MINUTES)}</b>
               </li>
               <li className="flex items-baseline justify-between gap-4 border-b border-paper/20 py-2.5 text-[9px] uppercase tracking-[0.08em] text-paper/60">
-                Where <b className="text-[11.5px] font-medium normal-case tracking-normal text-paper">Khan Yunis, Gaza</b>
+                {t.where} <b className="text-[11.5px] font-medium normal-case tracking-normal text-paper">{t.whereValue}</b>
               </li>
               <li className="flex items-baseline justify-between gap-4 border-b border-paper/20 py-2.5 text-[9px] uppercase tracking-[0.08em] text-paper/60">
-                Right now <b className="text-[11.5px] font-medium tabular-nums text-paper">{clock || "--:--"} NY</b>
+                {t.now} <b className="text-[11.5px] font-medium tabular-nums text-paper">{clock || "--:--"} {t.nowSuffix}</b>
               </li>
             </ul>
 
             <p className="mt-auto pt-2 text-[10px] leading-relaxed text-paper/60">
-              Prefer to talk? Call{" "}
-              <a href={CLINIC_PROFILE.phoneHref} className="text-paper underline underline-offset-2">
+              {t.preferCall}{" "}
+              <a href={CLINIC_PROFILE.phoneHref} dir="ltr" className="text-paper underline underline-offset-2">
                 {CLINIC_PROFILE.phone}
               </a>
               .
@@ -241,50 +245,50 @@ export function BookOnline() {
           <div className="px-5 py-6 sm:px-8 sm:py-7">
             {done ? (
               <div className="animate-step-in flex flex-col items-start">
-                <p className="eyebrow">Confirmed</p>
-                <p className="lede mt-4 text-clay">Request received.</p>
+                <p className="eyebrow">{t.confirmed}</p>
+                <p className="lede mt-4 text-clay">{t.received}</p>
                 <p className="mt-3 text-[1rem] leading-relaxed text-ink/70">
-                  Thank you, {done.patientName}. We have pencilled you in for:
+                  {t.thanks(done.patientName)}
                 </p>
                 <dl className="mt-5 w-full border-y border-ink/40 py-4 text-[1rem]">
                   <div className="flex justify-between gap-6">
-                    <dt className="text-ink/60">When</dt>
-                    <dd className="text-right">
+                    <dt className="text-ink/60">{t.when}</dt>
+                    <dd className="text-end">
                       {done.date} · {done.time}
                     </dd>
                   </div>
                   <div className="mt-2 flex justify-between gap-6">
-                    <dt className="text-ink/60">Visit</dt>
-                    <dd className="text-right">{done.treatment}</dd>
+                    <dt className="text-ink/60">{t.visitLabel}</dt>
+                    <dd className="text-end">{done.treatment}</dd>
                   </div>
                 </dl>
                 <p className="mt-4 max-w-[42ch] text-[0.9rem] leading-relaxed text-ink/60">
-                  The front desk will call to confirm the time and talk through anything
-                  we should know before your visit.
+                  {t.followUp}
                 </p>
                 <button type="button" onClick={close} className="btn mt-6">
-                  <RollingLabel>Done</RollingLabel>
+                  <RollingLabel>{t.done}</RollingLabel>
                   <RollingChip />
                 </button>
               </div>
             ) : view === "details" ? (
               <form action={formAction} className="animate-step-in">
+                <input type="hidden" name="locale" value={lang} />
                 <button
                   type="button"
                   onClick={() => setView("picker")}
                   className="meta text-ink/60 transition-colors hover:text-forest"
                 >
-                  ← Change time
+                  {t.changeTime}
                 </button>
                 <h3 className="display-2 mt-3">
-                  Your details
+                  {t.yourDetails}
                 </h3>
                 <p className="mt-4 flex flex-col gap-1 border-b border-ink pb-3">
                   <b className="text-[1.05rem] font-semibold">
-                    {selected ? weekdayLabel(selected) : ""} · {slot}
+                    {selected ? weekdayLabel(selected, lang) : ""} · {slot}
                   </b>
                   <span className="text-[8.5px] font-semibold uppercase tracking-[0.1em] text-ink/55">
-                    {SLOT_MINUTES} min · In clinic · {TZ}
+                    {t.slotMeta(SLOT_MINUTES)}
                   </span>
                 </p>
 
@@ -301,26 +305,26 @@ export function BookOnline() {
                 ) : null}
 
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <BookingField label="First name" name="firstName" error={state.errors?.firstName}>
-                    <input id="firstName" name="firstName" required autoComplete="given-name" placeholder="Amelia" className={fieldClass} />
+                  <BookingField label={t.firstName} name="firstName" error={state.errors?.firstName}>
+                    <input id="firstName" name="firstName" required autoComplete="given-name" placeholder={t.placeholders.firstName} className={fieldClass} />
                   </BookingField>
-                  <BookingField label="Last name" name="lastName" error={state.errors?.lastName}>
-                    <input id="lastName" name="lastName" required autoComplete="family-name" placeholder="Fontaine" className={fieldClass} />
+                  <BookingField label={t.lastName} name="lastName" error={state.errors?.lastName}>
+                    <input id="lastName" name="lastName" required autoComplete="family-name" placeholder={t.placeholders.lastName} className={fieldClass} />
                   </BookingField>
-                  <BookingField label="Email" name="email" error={state.errors?.email}>
-                    <input id="email" name="email" type="email" required autoComplete="email" placeholder="amelia@example.com" className={fieldClass} />
+                  <BookingField label={t.email} name="email" error={state.errors?.email}>
+                    <input id="email" name="email" type="email" dir="ltr" autoComplete="email" placeholder={t.placeholders.email} className={fieldClass} />
                   </BookingField>
-                  <BookingField label="Phone" name="phone" error={state.errors?.phone}>
-                    <input id="phone" name="phone" type="tel" autoComplete="tel" placeholder="+1 (212) 555-0117" className={fieldClass} />
+                  <BookingField label={t.phone} name="phone" error={state.errors?.phone}>
+                    <input id="phone" name="phone" type="tel" dir="ltr" required autoComplete="tel" placeholder={t.placeholders.phone} className={fieldClass} />
                   </BookingField>
                 </div>
 
-                <BookingField label="What brings you in?" name="notes" className="mt-3">
-                  <textarea id="notes" name="notes" rows={2} placeholder="A sentence is plenty." className={`${fieldClass} resize-y`} />
+                <BookingField label={t.notes} name="notes" className="mt-3">
+                  <textarea id="notes" name="notes" rows={2} placeholder={t.placeholders.notes} className={`${fieldClass} resize-y`} />
                 </BookingField>
 
                 <button type="submit" disabled={pending} className="btn btn-block mt-5 disabled:opacity-60">
-                  <RollingLabel>{pending ? "Sending…" : "Request appointment"}</RollingLabel>
+                  <RollingLabel>{pending ? t.sending : t.request}</RollingLabel>
                   <RollingChip />
                 </button>
               </form>
@@ -378,8 +382,8 @@ function BookingField({
   );
 }
 
-function weekdayLabel(day: Day): string {
-  return new Intl.DateTimeFormat("en-US", {
+function weekdayLabel(day: Day, lang: Locale): string {
+  return new Intl.DateTimeFormat(lang === "ar" ? intlLocale(lang) : "en-US", {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -404,6 +408,8 @@ function CalendarPanel({
   onSelectDay: (day: Day) => void;
   onPickSlot: (time: string) => void;
 }) {
+  const lang = useLocale();
+  const t = useUi().booking;
   const monthAhead = (month.y - today.y) * 12 + (month.m - today.m);
   const offset = monthOffset(month.y, month.m);
   const total = daysInMonth(month.y, month.m);
@@ -417,16 +423,16 @@ function CalendarPanel({
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <p className="eyebrow text-ink/60">
-                      Select a date
+                      {t.selectDate}
                     </p>
                     <h3 className="mt-2 text-[1.4rem] font-bold leading-none">
-                      {MONTHS[month.m]} {month.y}
+                      {monthName(lang, month.m)} {month.y}
                     </h3>
                   </div>
                   <div className="flex gap-1.5">
                     <button
                       type="button"
-                      aria-label="Previous month"
+                      aria-label={t.prevMonth}
                       disabled={monthAhead <= 0}
                       onClick={() => {
                         const date = new Date(Date.UTC(month.y, month.m - 1, 1));
@@ -434,11 +440,11 @@ function CalendarPanel({
                       }}
                       className="grid size-8 place-items-center border border-ink text-[12px] transition-colors hover:bg-forest hover:text-paper disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-ink"
                     >
-                      ←
+                      {t.prevArrow}
                     </button>
                     <button
                       type="button"
-                      aria-label="Next month"
+                      aria-label={t.nextMonth}
                       disabled={monthAhead >= 3}
                       onClick={() => {
                         const date = new Date(Date.UTC(month.y, month.m + 1, 1));
@@ -446,13 +452,13 @@ function CalendarPanel({
                       }}
                       className="grid size-8 place-items-center border border-ink text-[12px] transition-colors hover:bg-forest hover:text-paper disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-ink"
                     >
-                      →
+                      {t.nextArrow}
                     </button>
                   </div>
                 </div>
 
                 <div className="mt-6 grid grid-cols-7 gap-1 text-center font-sans text-[0.65rem] font-extrabold uppercase tracking-normal text-ink/60">
-                  {WEEKDAY_INITIALS.map((label, index) => (
+                  {t.weekdayInitials.map((label, index) => (
                     <span key={`${label}-${index}`}>{label}</span>
                   ))}
                 </div>
@@ -470,7 +476,7 @@ function CalendarPanel({
                         type="button"
                         disabled={!enabled}
                         aria-pressed={active}
-                        aria-label={`${MONTHS[month.m]} ${day}${enabled ? "" : " — unavailable"}`}
+                        aria-label={`${monthName(lang, month.m)} ${day}${enabled ? "" : ` — ${t.unavailable}`}`}
                         onClick={() => {
                           onSelectDay(date);
                         }}
@@ -492,18 +498,18 @@ function CalendarPanel({
 
                 <div className="mt-6 flex items-center justify-between border-t border-ink pt-3">
                   <p className="eyebrow text-ink/60">
-                    Available times
-                    {selected ? ` · ${MONTHS[selected.m].slice(0, 3)} ${selected.d}` : ""}
+                    {t.availableTimes}
+                    {selected ? ` · ${selected.d} ${monthName(lang, selected.m, "short")}` : ""}
                   </p>
                   <span className="font-sans text-[0.65rem] font-bold uppercase tracking-normal text-ink/50">
-                    {SLOT_MINUTES} min
+                    {t.minutes(SLOT_MINUTES)}
                   </span>
                 </div>
 
-                <div className="mt-2.5 grid max-h-[10.5rem] grid-cols-4 gap-1.5 overflow-y-auto pr-1">
+                <div className="mt-2.5 grid max-h-[10.5rem] grid-cols-4 gap-1.5 overflow-y-auto pe-1">
                   {slots.length === 0 ? (
                     <p className="col-span-full py-1 text-[0.95rem] leading-relaxed text-ink/60">
-                      No times left on this day. Try the next one.
+                      {t.noTimes}
                     </p>
                   ) : (
                     slots.map((time, index) => (

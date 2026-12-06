@@ -71,7 +71,7 @@ export function PatientForm() {
               required
               autoComplete="given-name"
               className={inputClass}
-              placeholder="Amelia"
+              placeholder="Ahmad"
             />
           </Field>
           <Field label="Last name" name="lastName" error={state.errors?.lastName}>
@@ -81,7 +81,7 @@ export function PatientForm() {
               required
               autoComplete="family-name"
               className={inputClass}
-              placeholder="Fontaine"
+              placeholder="Abu Shamala"
             />
           </Field>
           <Field label="Date of birth" name="dateOfBirth" error={state.errors?.dateOfBirth}>
@@ -111,7 +111,7 @@ export function PatientForm() {
               type="email"
               autoComplete="email"
               className={inputClass}
-              placeholder="amelia@example.com"
+              placeholder="ahmad@example.com"
             />
           </Field>
           <Field label="Phone" name="phone">
@@ -121,7 +121,7 @@ export function PatientForm() {
               type="tel"
               autoComplete="tel"
               className={inputClass}
-              placeholder="+1 (212) 555-0117"
+              placeholder="+970 59X XXX XXX"
             />
           </Field>
           <Field label="Address" name="address" className="sm:col-span-2">

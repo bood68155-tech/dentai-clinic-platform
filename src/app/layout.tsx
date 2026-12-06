@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Manrope, Newsreader } from "next/font/google";
+import { IBM_Plex_Sans_Arabic, Manrope, Newsreader, Noto_Naskh_Arabic } from "next/font/google";
 
 import "./globals.css";
 
@@ -16,6 +16,20 @@ const newsreader = Newsreader({
   style: ["normal", "italic"],
 });
 
+const arabicSans = IBM_Plex_Sans_Arabic({
+  variable: "--font-arabic-sans",
+  subsets: ["arabic"],
+  weight: ["400", "500", "700"],
+  display: "swap",
+});
+
+const arabicSerif = Noto_Naskh_Arabic({
+  variable: "--font-arabic-serif",
+  subsets: ["arabic"],
+  weight: ["400", "500", "700"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: {
     default: "NUV — Dentistry that feels unhurried",
@@ -23,7 +37,7 @@ export const metadata: Metadata = {
   },
   description:
     "NUV is a modern dental clinic in Khan Yunis, Gaza, pairing calm, considered care with a clinical platform built for the whole practice.",
-  metadataBase: new URL("https://nuv-clinic-platform.vercel.app"),
+  metadataBase: new URL("https://dentai-clinic-platform.vercel.app"),
   openGraph: {
     title: "NUV — Dentistry that feels unhurried",
     description:
@@ -36,7 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${manrope.variable} ${newsreader.variable} h-full antialiased`}
+      className={`${manrope.variable} ${newsreader.variable} ${arabicSans.variable} ${arabicSerif.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col overflow-x-hidden">
         {children}

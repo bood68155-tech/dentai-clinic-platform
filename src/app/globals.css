@@ -28,9 +28,9 @@
   --color-mist: #f0eee6;
   --color-line: #000000;
 
-  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-  --font-editorial: var(--font-newsreader), ui-serif, Georgia, serif;
+  --font-sans: var(--font-manrope), var(--font-arabic-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-manrope), var(--font-arabic-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-editorial: var(--font-newsreader), var(--font-arabic-serif), ui-serif, Georgia, serif;
 
   --radius-card: 0rem;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -670,8 +670,8 @@
   --ref-yellow: #ffc04a;
   --ref-gutter: 40px;
   --ref-gap: 40px;
-  --ref-head: var(--font-manrope), Manrope, sans-serif;
-  --ref-body: var(--font-newsreader), Newsreader, serif;
+  --ref-head: var(--font-manrope), Manrope, var(--font-arabic-sans), sans-serif;
+  --ref-body: var(--font-newsreader), Newsreader, var(--font-arabic-serif), serif;
   --ref-foreground: var(--ref-black);
   --ref-background: var(--ref-cream);
   --ref-accent: var(--ref-green);
@@ -1472,4 +1472,63 @@ select.input {
   .footer-script { left: 2%; font-size: 1.9rem; top: -0.9rem; }
   .why-card { padding: 1.5rem 0; }
   .social-strip { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* ── Mobile polish ────────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  /* The wordmark and tagline no longer leave half a screen of empty space. */
+  .brand-hero { min-height: 0; gap: 1.75rem; }
+
+  /* Book Online reads as a real, thumb-sized button rather than a word. */
+  .nav-mobile .callout-bar { padding: 0.75rem 0; }
+  .nav-mobile .button {
+    padding: 0.85rem 1.25rem;
+    background-color: var(--ref-green);
+    color: var(--ref-cream);
+  }
+  .nav-mobile .button:hover,
+  .nav-mobile .button:focus-visible { background-color: var(--ref-black); color: var(--ref-cream); }
+}
+
+/* ── Arrows point "forward": right in English, left in Arabic ─────────── */
+.link-arrow .btn-icon svg, .arrow-fwd svg { transform: scaleX(-1); }
+[dir="rtl"] .link-arrow .btn-icon svg, [dir="rtl"] .arrow-fwd svg { transform: none; }
+
+/* ── Language switch ──────────────────────────────────────────────────── */
+.lang-switch {
+  font-family: var(--ref-head);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  color: inherit;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+.lang-switch:hover, .lang-switch:focus-visible { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
+.mobile-panel .lang-switch { font-size: 1.25rem; border-bottom: 0; }
+
+/* ── Arabic (right-to-left) ───────────────────────────────────────────── */
+/* Arabic letters join up; tracking breaks the joins, so it is switched off. */
+[dir="rtl"] * { letter-spacing: 0 !important; }
+[dir="rtl"] { line-height: 1.6; }
+[dir="rtl"] .h1, [dir="rtl"] .h2, [dir="rtl"] .h3,
+[dir="rtl"] .brand-tagline, [dir="rtl"] .why-num, [dir="rtl"] .name { line-height: 1.3; }
+[dir="rtl"] .paragraph-lg, [dir="rtl"] .paragraph-md, [dir="rtl"] .paragraph-sm { line-height: 1.75; }
+/* Rolling labels clip at exactly 1em; Arabic needs a little more room. */
+[dir="rtl"] .roll, [dir="rtl"] .roll > span { height: 1.5em; line-height: 1.5; }
+/* Book Online and the language switch share the last nav cell. */
+.nav-cell-split { flex-direction: row; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.nav-cell-split .nav-link { width: auto; }
+.nav-cell-split .lang-switch { flex: 0 0 auto; }
+
+/* Mobile bar: Menu on one side, language + Book Online on the other, one line. */
+@media (max-width: 991px) {
+  .nav-mobile.callout-bar { display: flex; flex-wrap: nowrap; }
+}
+
+/* "Why Choose Us" sat flush against the screen edge on phones. */
+.why-head .row.flush { margin-left: 0; margin-right: 0; }
+@media (max-width: 991px) {
+  .why-card { padding-left: var(--ref-gutter); padding-right: var(--ref-gutter); }
 }

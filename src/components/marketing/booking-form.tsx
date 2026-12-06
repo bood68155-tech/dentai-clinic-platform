@@ -132,7 +132,7 @@ export function BookingForm({
             required
             autoComplete="given-name"
             className={inputClass}
-            placeholder="Amelia"
+            placeholder="Ahmad"
           />
         </Field>
         <Field label="Last name" name="lastName" error={state.errors?.lastName}>
@@ -142,7 +142,7 @@ export function BookingForm({
             required
             autoComplete="family-name"
             className={inputClass}
-            placeholder="Fontaine"
+            placeholder="Abu Shamala"
           />
         </Field>
         <Field label="Email" name="email" error={state.errors?.email}>
@@ -152,7 +152,7 @@ export function BookingForm({
             type="email"
             autoComplete="email"
             className={inputClass}
-            placeholder="amelia@example.com"
+            placeholder="ahmad@example.com"
           />
         </Field>
         <Field
@@ -167,7 +167,7 @@ export function BookingForm({
             type="tel"
             autoComplete="tel"
             className={inputClass}
-            placeholder="+1 (212) 555-0117"
+            placeholder="+970 59X XXX XXX"
           />
         </Field>
       </div>
