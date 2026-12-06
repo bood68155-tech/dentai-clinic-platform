@@ -36,7 +36,7 @@ type ToothEntry = {
   root: THREE.Group;
   pivot: THREE.Group;
   crown: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>;
-  roots: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>;
+  roots: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   deco: THREE.Group;
   halo: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial> | null;
   pulse: boolean;
@@ -203,8 +203,15 @@ export function createToothScene(
   labelLayer: HTMLElement,
   callbacks: { onSelect: (tooth: string | null) => void; onHover: (tooth: string | null) => void },
 ): ToothScene {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // The composer renders off-screen, so canvas antialiasing would be wasted work;
+  // the composer's own multisampled target smooths the edges instead.
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+  const lowPower = (navigator.hardwareConcurrency ?? 8) <= 4 || window.matchMedia("(pointer: coarse)").matches;
+  /** Quality tier: 2 = bloom + sharp, 1 = no bloom, 0 = lowest resolution. Drops automatically if frames are slow. */
+  let tier = lowPower ? 1 : 2;
+  const pixelRatioFor = (level: number) =>
+    Math.min(window.devicePixelRatio, level === 2 ? 1.75 : level === 1 ? 1.25 : 1);
+  renderer.setPixelRatio(pixelRatioFor(tier));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.82;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -219,6 +226,14 @@ export function createToothScene(
   const envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environment = envTexture;
   scene.environmentIntensity = 0.32;
+
+  // Render-loop state (declared early: resize and input handlers wake the loop).
+  const timer = new THREE.Timer();
+  let frame = 0;
+  let disposed = false;
+  let running = false;
+  let onScreen = true;
+  let idleFrames = 0;
 
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 200);
   camera.position.set(0, 9, 30);
@@ -266,9 +281,13 @@ export function createToothScene(
   scene.add(dust);
 
   // Post-processing: gentle bloom for highlights and condition halos.
-  const composer = new EffectComposer(renderer);
+  const composer = new EffectComposer(
+    renderer,
+    new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: lowPower ? 0 : 4 }),
+  );
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.32, 0.5, 0.97);
+  bloom.enabled = tier === 2;
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -314,19 +333,15 @@ export function createToothScene(
         metalness: 0,
         clearcoat: 1,
         clearcoatRoughness: 0.12,
-        sheen: 0.15,
-        sheenColor: new THREE.Color("#fff7ea"),
-        sheenRoughness: 0.5,
         emissive: new THREE.Color("#000000"),
         transparent: true,
       });
       const crown = new THREE.Mesh(crownGeometry(kind, upper), crownMaterial);
       crown.userData.tooth = id;
 
-      const rootMaterial = new THREE.MeshPhysicalMaterial({
+      const rootMaterial = new THREE.MeshStandardMaterial({
         color: DENTIN.clone(),
         roughness: 0.55,
-        clearcoat: 0.3,
         transparent: true,
       });
       const roots = new THREE.Mesh(rootGeometry(kind, upper), rootMaterial);
@@ -538,25 +553,39 @@ export function createToothScene(
   const archGoal = { upper: 1.45, lower: -1.45 };
   let downAt: { x: number; y: number } | null = null;
 
-  function pick(event: PointerEvent): string | null {
+  function pickAt(clientX: number, clientY: number): string | null {
     const rect = renderer.domElement.getBoundingClientRect();
-    pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects(pickables, false).find((h) => h.object.visible);
+    // Skip an arch that has slid away for an occlusal view.
+    const candidates = pickables.filter((object) => object.visible && object.parent?.parent?.parent?.visible);
+    const hit = raycaster.intersectObjects(candidates, false)[0];
     return (hit?.object.userData.tooth as string | undefined) ?? null;
   }
+  const pick = (event: PointerEvent) => pickAt(event.clientX, event.clientY);
 
+  // Hover picking is deferred to the next frame so fast mouse moves cost one raycast per frame.
+  let pendingHover: { x: number; y: number } | null = null;
+  let dragging = false;
   const onPointerMove = (event: PointerEvent) => {
-    const id = pick(event);
+    if (dragging) return;
+    pendingHover = { x: event.clientX, y: event.clientY };
+    wake();
+  };
+  function resolveHover() {
+    if (!pendingHover) return;
+    const id = pickAt(pendingHover.x, pendingHover.y);
+    pendingHover = null;
     if (id !== hovered) {
       hovered = id;
       renderer.domElement.style.cursor = id ? "pointer" : "grab";
       callbacks.onHover(id);
     }
-  };
+  }
   const onPointerDown = (event: PointerEvent) => {
     downAt = { x: event.clientX, y: event.clientY };
+    wake();
   };
   const onPointerUp = (event: PointerEvent) => {
     if (!downAt) return;
@@ -588,6 +617,7 @@ export function createToothScene(
   const ease = (t: number) => 1 - Math.pow(1 - t, 4);
 
   function flyTo(position: THREE.Vector3, target: THREE.Vector3, duration = 1.4) {
+    wake();
     tween.active = true;
     tween.t = 0;
     tween.duration = duration;
@@ -598,7 +628,13 @@ export function createToothScene(
   }
   controls.addEventListener("start", () => {
     tween.active = false;
+    dragging = true;
+    wake();
   });
+  controls.addEventListener("end", () => {
+    dragging = false;
+  });
+  controls.addEventListener("change", () => wake());
 
   const VIEWS: Record<ViewName, { pos: THREE.Vector3; target: THREE.Vector3 }> = {
     overview: { pos: new THREE.Vector3(0, 4.2, 19), target: new THREE.Vector3(0, -0.2, 0) },
@@ -628,6 +664,7 @@ export function createToothScene(
     renderer.domElement.style.width = `${width}px`;
     renderer.domElement.style.height = `${height}px`;
     composer.setSize(width, height);
+    wake();
     camera.aspect = width / height;
     // Keep the whole arch in frame on narrow screens.
     camera.fov = width < 560 ? 46 : 34;
@@ -637,18 +674,69 @@ export function createToothScene(
   observer.observe(container);
   resize();
 
-  /* Loop */
-  const timer = new THREE.Timer();
+  /* Loop
+   * Renders only while something moves (camera, a tooth, a pulsing halo, the
+   * intro). When the scene is still it stops drawing entirely, and it pauses
+   * when the chart is scrolled out of view or the tab is hidden.
+   */
   const projected = new THREE.Vector3();
-  let frame = 0;
-  let disposed = false;
+  const lastLabel = new Map<string, string>();
+  let slowFrames = 0;
+  let sampledFrames = 0;
+
+  function wake() {
+    idleFrames = 0;
+    if (!running && !disposed && onScreen && !document.hidden) {
+      running = true;
+      timer.reset();
+      frame = requestAnimationFrame(animate);
+    }
+  }
+
+  const visibility = new IntersectionObserver(([entry]) => {
+    onScreen = entry.isIntersecting;
+    if (onScreen) wake();
+  });
+  visibility.observe(container);
+  const onVisibilityChange = () => {
+    if (!document.hidden) wake();
+  };
+  document.addEventListener("visibilitychange", onVisibilityChange);
+
+  function setLabel(entry: ToothEntry, css: string) {
+    if (lastLabel.get(entry.id) === css) return;
+    lastLabel.set(entry.id, css);
+    entry.label.style.cssText = css;
+  }
+
+  function adaptQuality(delta: number) {
+    // Watch real frame times for a couple of seconds of activity and step down once if they are slow.
+    if (tier === 0 || sampledFrames > 240) return;
+    sampledFrames += 1;
+    if (delta > 1 / 40) slowFrames += 1;
+    if (sampledFrames % 60 === 0) {
+      if (slowFrames > 25) {
+        tier -= 1;
+        bloom.enabled = tier === 2;
+        renderer.setPixelRatio(pixelRatioFor(tier));
+        resize();
+        sampledFrames = 0;
+      }
+      slowFrames = 0;
+    }
+  }
 
   function animate() {
-    if (disposed) return;
-    frame = requestAnimationFrame(animate);
+    if (disposed || !onScreen || document.hidden) {
+      running = false;
+      return;
+    }
     timer.update();
     const delta = Math.min(timer.getDelta(), 0.05);
     const time = timer.getElapsed();
+    let moving = false;
+
+    resolveHover();
 
     if (tween.active) {
       tween.t = Math.min(1, tween.t + delta / tween.duration);
@@ -656,71 +744,98 @@ export function createToothScene(
       camera.position.lerpVectors(tween.fromPos, tween.toPos, k);
       controls.target.lerpVectors(tween.fromTarget, tween.toTarget, k);
       if (tween.t >= 1) tween.active = false;
+      moving = true;
     }
-    controls.update();
+    if (controls.update()) moving = true;
 
-    upperArch.position.y += (archGoal.upper - upperArch.position.y) * Math.min(1, delta * 4);
-    lowerArch.position.y += (archGoal.lower - lowerArch.position.y) * Math.min(1, delta * 4);
+    for (const [group, goal] of [
+      [upperArch, archGoal.upper],
+      [lowerArch, archGoal.lower],
+    ] as const) {
+      const gap = goal - group.position.y;
+      if (Math.abs(gap) > 0.002) {
+        group.position.y += gap * Math.min(1, delta * 4);
+        moving = true;
+      } else {
+        group.position.y = goal;
+      }
+    }
     upperArch.visible = upperArch.position.y < 14;
     lowerArch.visible = lowerArch.position.y > -14;
 
-    // Slow breathing of the whole model when nothing is selected.
-    arch.rotation.y = selected ? arch.rotation.y * 0.95 : Math.sin(time * 0.25) * 0.06;
-
     const width = container.clientWidth;
     const height = container.clientHeight;
+    let pulsing = false;
     for (const entry of teeth.values()) {
       const isSelected = entry.id === selected;
       const isHovered = entry.id === hovered;
-      entry.lift += ((isSelected ? 1 : isHovered ? 0.35 : 0) - entry.lift) * Math.min(1, delta * 8);
-      entry.glow += ((isSelected ? 1 : isHovered ? 0.6 : 0) - entry.glow) * Math.min(1, delta * 10);
+      const liftGoal = isSelected ? 1 : isHovered ? 0.35 : 0;
+      const glowGoal = isSelected ? 1 : isHovered ? 0.6 : 0;
+      if (Math.abs(liftGoal - entry.lift) > 0.002 || Math.abs(glowGoal - entry.glow) > 0.002) {
+        entry.lift += (liftGoal - entry.lift) * Math.min(1, delta * 8);
+        entry.glow += (glowGoal - entry.glow) * Math.min(1, delta * 10);
+        moving = true;
+      } else {
+        entry.lift = liftGoal;
+        entry.glow = glowGoal;
+      }
 
       // Selected tooth slides out of the arch towards the viewer and the bite.
       entry.pivot.position.set(0, (entry.upper ? -1 : 1) * 0.35 * entry.lift, 0.9 * entry.lift);
-      const scale = 1 + 0.12 * entry.lift;
-      entry.pivot.scale.setScalar(scale);
-      if (isSelected) entry.pivot.rotation.y = Math.sin(time * 0.8) * 0.35;
-      else entry.pivot.rotation.y *= 0.9;
-
-      const material = entry.crown.material;
-      material.emissive.copy(HOVER).multiplyScalar(0.28 * entry.glow);
-
-      if (entry.halo) {
-        const base = entry.pulse ? 0.55 + 0.4 * Math.sin(time * 3.2) : 0.75;
-        entry.halo.material.opacity = base;
-        const pulseScale = entry.pulse ? 1 + 0.08 * Math.sin(time * 3.2) : 1;
-        entry.halo.scale.setScalar(pulseScale * (Number(entry.id[1]) >= 6 ? 1.25 : 1));
+      entry.pivot.scale.setScalar(1 + 0.12 * entry.lift);
+      if (isSelected) {
+        entry.pivot.rotation.y = Math.sin(time * 0.8) * 0.35;
+        moving = true;
+      } else if (Math.abs(entry.pivot.rotation.y) > 0.001) {
+        entry.pivot.rotation.y *= 0.9;
+        moving = true;
+      } else {
+        entry.pivot.rotation.y = 0;
       }
 
-      // Labels.
-      const visible = showLabels || isSelected || isHovered;
+      entry.crown.material.emissive.copy(HOVER).multiplyScalar(0.28 * entry.glow);
+
+      if (entry.halo) {
+        if (entry.pulse && entry.root.parent?.visible) pulsing = true;
+        const wave = entry.pulse ? Math.sin(time * 3.2) : 0;
+        entry.halo.material.opacity = entry.pulse ? 0.55 + 0.4 * wave : 0.75;
+        entry.halo.scale.setScalar((1 + 0.08 * wave) * (Number(entry.id[1]) >= 6 ? 1.25 : 1));
+      }
+
+      // Labels: only touch the DOM when something actually changed.
+      const visible = (showLabels || isSelected || isHovered) && entry.root.parent?.visible;
       if (visible) {
         entry.crown.getWorldPosition(projected);
         projected.y += entry.upper ? 1.6 : -1.6;
         projected.project(camera);
-        const x = (projected.x * 0.5 + 0.5) * width;
-        const y = (-projected.y * 0.5 + 0.5) * height;
-        entry.label.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
+        const x = Math.round((projected.x * 0.5 + 0.5) * width);
+        const y = Math.round((-projected.y * 0.5 + 0.5) * height);
         entry.label.dataset.state = isSelected ? "selected" : isHovered ? "hover" : "idle";
-        entry.label.style.opacity = projected.z < 1 ? "1" : "0";
+        setLabel(entry, `transform:translate(-50%,-50%) translate(${x}px,${y}px);opacity:${projected.z < 1 ? 1 : 0}`);
       } else {
-        entry.label.style.opacity = "0";
+        setLabel(entry, "opacity:0");
       }
     }
 
-    // Dust drifts upward and wraps.
-    const pos = dustGeometry.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < dustCount; i++) {
-      let y = pos.getY(i) + delta * 0.18;
-      if (y > 10) y = -10;
-      pos.setY(i, y);
-    }
-    pos.needsUpdate = true;
+    // Dust drifts slowly; moving the whole cloud is far cheaper than moving each point.
     dust.rotation.y = time * 0.01;
+    dust.position.y = ((time * 0.15) % 4) - 2;
 
     composer.render();
+    if (moving || dragging) adaptQuality(delta);
+
+    // Keep going while anything animates; pulsing halos only need ~30 fps.
+    if (moving || dragging || tween.active) idleFrames = 0;
+    else idleFrames += 1;
+    if (!pulsing && idleFrames > 3) {
+      running = false;
+      return;
+    }
+    frame = pulsing && !moving
+      ? window.setTimeout(() => requestAnimationFrame(animate), 16) as unknown as number
+      : requestAnimationFrame(animate);
   }
-  animate();
+  wake();
 
   return {
     setConditions(byTooth) {
@@ -728,9 +843,11 @@ export function createToothScene(
         const entry = teeth.get(id);
         if (entry) applyConditions(entry, byTooth[id] ?? []);
       }
+      wake();
     },
     select(id) {
       selected = id;
+      wake();
       if (id) {
         archGoal.upper = 1.45;
         archGoal.lower = -1.45;
@@ -738,17 +855,22 @@ export function createToothScene(
       }
     },
     setView(view) {
+      wake();
       archGoal.upper = view === "lower" ? 16 : 1.45;
       archGoal.lower = view === "upper" ? -16 : -1.45;
       flyTo(VIEWS[view].pos, VIEWS[view].target, 1.6);
     },
     setLabels(visible) {
       showLabels = visible;
+      wake();
     },
     dispose() {
       disposed = true;
       cancelAnimationFrame(frame);
+      window.clearTimeout(frame);
       observer.disconnect();
+      visibility.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       renderer.domElement.removeEventListener("pointermove", onPointerMove);
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       renderer.domElement.removeEventListener("pointerup", onPointerUp);
