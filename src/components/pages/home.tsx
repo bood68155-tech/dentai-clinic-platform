@@ -5,7 +5,9 @@ import Link from "next/link";
 import { LocaleProvider } from "@/components/locale-provider";
 import { AssistantWidget } from "@/components/marketing/assistant-widget";
 import { Carousel } from "@/components/marketing/carousel";
+import { BeforeAfter } from "@/components/marketing/before-after";
 import { ArrowIcon, Roll } from "@/components/marketing/roll";
+import { Testimonials } from "@/components/marketing/testimonials";
 import { WhyScroller } from "@/components/marketing/why-scroller";
 import { Wordmark } from "@/components/marketing/wordmark";
 import { SiteFooter } from "@/components/site-footer";
@@ -234,7 +236,11 @@ export function HomePage({ lang }: { lang: Locale }) {
           </div>
         </section>
 
-        <section className="section">
+        <BeforeAfter />
+
+        <Testimonials lang={lang} />
+
+        <section className="section border-t">
           <div className="container xtra">
             <div className="row end">
               <div className="col col-8">

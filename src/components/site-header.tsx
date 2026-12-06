@@ -9,22 +9,37 @@ import { BookOnline } from "@/components/marketing/book-online";
 import { Roll } from "@/components/marketing/roll";
 import { localePath, switchLocalePath } from "@/lib/i18n";
 
-/** Link to the same page in the other language. */
+/** Both languages side by side (عربي | EN); the current one is highlighted. */
 export function LanguageSwitch({ className }: { className?: string }) {
   const lang = useLocale();
-  const ui = useUi();
   const pathname = usePathname() ?? "/";
-  const other = lang === "ar" ? "en" : "ar";
+  const options: { code: "ar" | "en"; label: string; title: string }[] = [
+    { code: "ar", label: "عربي", title: "اقرأ الموقع بالعربية" },
+    { code: "en", label: "EN", title: "Read this site in English" },
+  ];
   return (
-    <Link
-      href={switchLocalePath(pathname, other)}
-      hrefLang={other}
-      lang={other}
-      aria-label={ui.languageSwitchLabel}
-      className={`lang-switch ${className ?? ""}`.trim()}
-    >
-      {ui.languageSwitch}
-    </Link>
+    <span className={`lang-switch ${className ?? ""}`.trim()} role="group" aria-label="Language / اللغة">
+      {options.map((option, index) => (
+        <span key={option.code} className="contents">
+          {index > 0 ? <span className="lang-switch__sep" aria-hidden="true">|</span> : null}
+          {option.code === lang ? (
+            <span className="lang-switch__item is-active" lang={option.code} aria-current="true">
+              {option.label}
+            </span>
+          ) : (
+            <Link
+              href={switchLocalePath(pathname, option.code)}
+              hrefLang={option.code}
+              lang={option.code}
+              title={option.title}
+              className="lang-switch__item"
+            >
+              {option.label}
+            </Link>
+          )}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -62,13 +77,13 @@ export function SiteHeader() {
         <div className="container">
           <nav aria-label="Primary" className="nav-desktop row flush">
             {ui.nav.map((item) => (
-              <div key={item.href} className="col col-2">
+              <div key={item.href} className="col nav-cell">
                 <Link href={localePath(lang, item.href)} className="nav-link">
                   {item.label}
                 </Link>
               </div>
             ))}
-            <div className="col col-2 nav-cell-split">
+            <div className="col nav-cell nav-cell-split">
               <button type="button" data-book-online className="nav-link gold">
                 {ui.bookOnline}
               </button>

@@ -34,13 +34,13 @@ export function SiteFooter() {
 
           <div className="footer-nav row flush">
             {ui.nav.map((item) => (
-              <div key={item.href} className="col col-2">
+              <div key={item.href} className="col nav-cell">
                 <Link href={localePath(lang, item.href)} className="nav-link">
                   {item.label}
                 </Link>
               </div>
             ))}
-            <div className="col col-2">
+            <div className="col nav-cell">
               <Link href={localePath(lang, "/our-team")} className="nav-link">
                 {ui.ourTeam}
               </Link>

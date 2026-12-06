@@ -1496,17 +1496,21 @@ select.input {
 
 /* ── Language switch ──────────────────────────────────────────────────── */
 .lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   font-family: var(--ref-head);
   font-size: 0.95rem;
   font-weight: 700;
   line-height: 1;
-  text-decoration: none;
-  color: inherit;
-  opacity: 0.75;
   white-space: nowrap;
 }
-.lang-switch:hover, .lang-switch:focus-visible { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
-.mobile-panel .lang-switch { font-size: 1.25rem; border-bottom: 0; }
+.lang-switch__item { color: inherit; text-decoration: none; opacity: 0.5; transition: opacity 200ms; }
+a.lang-switch__item:hover, a.lang-switch__item:focus-visible { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
+.lang-switch__item.is-active { opacity: 1; color: var(--ref-green); }
+.lang-switch__sep { opacity: 0.3; font-weight: 400; }
+.mobile-panel .lang-switch { font-size: 1.25rem; }
+.mobile-panel .lang-switch a { border-bottom: 0; font-size: inherit; padding: 0; display: inline; }
 
 /* ── Arabic (right-to-left) ───────────────────────────────────────────── */
 /* Arabic letters join up; tracking breaks the joins, so it is switched off. */
@@ -1532,3 +1536,51 @@ select.input {
 @media (max-width: 991px) {
   .why-card { padding-left: var(--ref-gutter); padding-right: var(--ref-gutter); }
 }
+
+/* Nav and footer nav: equal cells, however many links there are. */
+.nav-cell { flex: 1 1 0; max-width: none; }
+.nav-cell.nav-cell-split { flex-grow: 1.5; }
+@media (max-width: 991px) {
+  .footer-nav .nav-cell { flex: 0 0 50%; max-width: 50%; }
+}
+
+/* ── Reviews ──────────────────────────────────────────────────────────── */
+.review-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem var(--ref-gap); }
+.review-card { border-top: 1px solid var(--ref-border); padding-top: 1.25rem; }
+.review-stars { color: var(--ref-gold); letter-spacing: 0.15em; margin-bottom: 0.75rem; }
+@media (max-width: 767px) { .review-grid { grid-template-columns: 1fr; } }
+
+/* ── Before & after ───────────────────────────────────────────────────── */
+.results-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ref-gap); }
+@media (max-width: 767px) { .results-grid { grid-template-columns: 1fr; } }
+.compare__frame { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: rgba(0, 0, 0, 0.15); }
+.compare__before { position: absolute; inset: 0; }
+.compare__handle { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ref-cream); pointer-events: none; }
+.compare__handle::after {
+  content: ""; position: absolute; top: 50%; left: 50%; width: 2.25rem; height: 2.25rem;
+  transform: translate(-50%, -50%); border: 2px solid var(--ref-cream); border-radius: 999px; background: var(--ref-green);
+}
+.compare__tag {
+  position: absolute; top: 0.75rem; padding: 0.3rem 0.6rem; font-family: var(--ref-head); font-size: 0.75rem; font-weight: 700;
+  background: rgba(0, 0, 0, 0.55); color: #fff; pointer-events: none;
+}
+.compare__tag--before { left: 0.75rem; }
+.compare__tag--after { right: 0.75rem; }
+.compare__range { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+.compare__range:focus-visible + * , .compare__frame:focus-within { outline: 2px solid var(--ref-gold); outline-offset: 3px; }
+
+/* ── Prices ───────────────────────────────────────────────────────────── */
+.price-list { border-top: 1px solid var(--ref-border); }
+.price-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; padding: 1.1rem 0; border-bottom: 1px solid var(--ref-border); }
+.price-row__value { font-family: var(--ref-head); font-weight: 700; white-space: nowrap; }
+.offer-card { border: 1px solid var(--ref-border); padding: 1.5rem; }
+
+/* ── Tips ─────────────────────────────────────────────────────────────── */
+.tips-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--ref-gap); }
+@media (max-width: 767px) { .tips-grid { grid-template-columns: 1fr; } }
+.tip-card { display: block; border-top: 1px solid var(--ref-border); padding: 1.75rem 0 2.25rem; text-decoration: none; color: inherit; }
+.tip-card:hover .h3 { color: var(--ref-green); }
+.article-body h2 { font-family: var(--ref-head); font-size: 1.5rem; font-weight: 700; margin: 2.5rem 0 1rem; }
+.article-body p, .article-body li { font-family: var(--ref-body); font-size: 1.2rem; line-height: 1.65; }
+.article-body ul { list-style: disc; padding-inline-start: 1.4rem; display: grid; gap: 0.6rem; }
+.article-body .callout { border-inline-start: 3px solid var(--ref-gold); padding: 0.75rem 1.25rem; margin-top: 2rem; background: rgba(197, 144, 87, 0.12); }
