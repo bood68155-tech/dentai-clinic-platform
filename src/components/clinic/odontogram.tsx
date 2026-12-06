@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useCallback, useMemo, useState } from "react";
+
+import { ToothChart3D } from "@/components/clinic/tooth-chart-3d";
 
 import { recordToothConditionAction } from "@/app/actions";
 import { initialActionState } from "@/lib/form-state";
@@ -345,12 +347,49 @@ export function Odontogram({
   findings: ChartFindingView[];
 }) {
   const [selected, setSelected] = useState<string | null>(null);
+  const [mode, setMode] = useState<"3d" | "classic">("3d");
   const findingsByTooth = groupByTooth(findings);
   const selectedFindings = selected ? (findingsByTooth.get(selected) ?? []) : [];
+  const conditionsByTooth = useMemo(() => {
+    const result: Record<string, ToothCondition[]> = {};
+    for (const finding of findings) (result[finding.tooth] ??= []).push(finding.condition);
+    return result;
+  }, [findings]);
+  const fallBack = useCallback(() => setMode("classic"), []);
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-line bg-cream-50/80 p-4 sm:p-5">
+      <div className="flex items-center justify-end gap-1" role="group" aria-label="Chart view">
+        {(
+          [
+            ["3d", "3D view"],
+            ["classic", "Classic chart"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={mode === value}
+            onClick={() => setMode(value)}
+            className={cn(
+              "rounded-full border px-3 py-1 text-[11px] transition-colors",
+              mode === value ? "border-forest bg-forest text-cream" : "border-line bg-cream-50 text-forest/70 hover:border-forest/30",
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {mode === "3d" ? (
+        <ToothChart3D
+          conditionsByTooth={conditionsByTooth}
+          selected={selected}
+          onSelect={setSelected}
+          onUnsupported={fallBack}
+        />
+      ) : (
+        <div className="rounded-2xl border border-line bg-cream-50/80 p-4 sm:p-5">
         <div className="overflow-x-auto">
           <div className="mx-auto w-fit space-y-2">
             <div className="flex items-end justify-center gap-4">
@@ -402,6 +441,7 @@ export function Odontogram({
           <p className="text-[10px] text-muted/80">Select a tooth to record a finding</p>
         </div>
       </div>
+      )}
 
       {selected ? (
         <FindingForm

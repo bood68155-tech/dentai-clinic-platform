@@ -1584,3 +1584,24 @@ a.lang-switch__item:hover, a.lang-switch__item:focus-visible { opacity: 1; text-
 .article-body p, .article-body li { font-family: var(--ref-body); font-size: 1.2rem; line-height: 1.65; }
 .article-body ul { list-style: disc; padding-inline-start: 1.4rem; display: grid; gap: 0.6rem; }
 .article-body .callout { border-inline-start: 3px solid var(--ref-gold); padding: 0.75rem 1.25rem; margin-top: 2rem; background: rgba(197, 144, 87, 0.12); }
+
+/* ── 3D tooth chart labels ────────────────────────────────────────────── */
+.tooth3d-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: rgba(239, 231, 214, 0.85);
+  background: rgba(5, 12, 9, 0.55);
+  border: 1px solid rgba(239, 231, 214, 0.15);
+  opacity: 0;
+  transition: opacity 200ms, background-color 200ms, color 200ms;
+  white-space: nowrap;
+  will-change: transform;
+}
+.tooth3d-label[data-state="hover"] { background: rgba(197, 144, 87, 0.35); border-color: rgba(197, 144, 87, 0.7); color: #fff; }
+.tooth3d-label[data-state="selected"] { background: #c59057; border-color: #c59057; color: #050c09; font-size: 12px; }
