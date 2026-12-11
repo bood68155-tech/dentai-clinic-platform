@@ -65,7 +65,7 @@ export function RegisterForm() {
             required
             autoComplete="given-name"
             className={inputClass}
-            placeholder="Amelia"
+            placeholder="Ahmad"
           />
         </Field>
         <Field label="Last name" name="lastName" error={state.errors?.lastName}>
@@ -75,7 +75,7 @@ export function RegisterForm() {
             required
             autoComplete="family-name"
             className={inputClass}
-            placeholder="Fontaine"
+            placeholder="Abu Shamala"
           />
         </Field>
       </div>
@@ -88,7 +88,7 @@ export function RegisterForm() {
           required
           autoComplete="email"
           className={inputClass}
-          placeholder="amelia@example.com"
+          placeholder="ahmad@example.com"
         />
       </Field>
 

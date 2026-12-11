@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { MARKETING_NAV } from "@/components/site-header";
+import { useLocale, useUi } from "@/components/locale-provider";
+import { WhatsAppButton } from "@/components/marketing/whatsapp-button";
 import { Wordmark } from "@/components/marketing/wordmark";
-import { CLINIC_PROFILE } from "@/lib/clinic-profile";
+import { CLINIC_PROFILE, whatsappLink } from "@/lib/clinic-profile";
+import { localePath } from "@/lib/i18n";
 
 const COPYRIGHT_YEAR = 2026;
 
@@ -17,27 +19,30 @@ const COPYRIGHT_YEAR = 2026;
 export function SiteFooter() {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
+  const lang = useLocale();
+  const ui = useUi();
+  const f = ui.footer;
 
   return (
     <footer className="section footer">
       <div className="container">
         <div className="footer-head">
-          <Link href="/" className="footer-wordmark" aria-label="NUV home">
-            <span className="footer-script">Dentistry — Not Routine</span>
+          <Link href={localePath(lang, "/")} className="footer-wordmark" aria-label={ui.homeLabel}>
+            <span className="footer-script">{f.script}</span>
             <Wordmark />
           </Link>
 
           <div className="footer-nav row flush">
-            {MARKETING_NAV.map((item) => (
-              <div key={item.href} className="col col-2">
-                <Link href={item.href} className="nav-link">
+            {ui.nav.map((item) => (
+              <div key={item.href} className="col nav-cell">
+                <Link href={localePath(lang, item.href)} className="nav-link">
                   {item.label}
                 </Link>
               </div>
             ))}
-            <div className="col col-2">
-              <Link href="/our-team" className="nav-link">
-                Our Team
+            <div className="col nav-cell">
+              <Link href={localePath(lang, "/our-team")} className="nav-link">
+                {ui.ourTeam}
               </Link>
             </div>
           </div>
@@ -45,17 +50,22 @@ export function SiteFooter() {
 
         <div className="footer-grid">
           <div>
-            <h3 className="h3">Contact</h3>
+            <h3 className="h3">{f.contact}</h3>
             <div className="rule" />
             <ul className="paragraph-sm paragraph-short space-y-1">
               <li>
-                <a href={CLINIC_PROFILE.phoneHref}>{CLINIC_PROFILE.phone}</a>
+                <a href={CLINIC_PROFILE.phoneHref} dir="ltr">{CLINIC_PROFILE.phone}</a>
+              </li>
+              <li>
+                <a href={whatsappLink(ui.whatsapp.greeting)} target="_blank" rel="noreferrer">
+                  {f.whatsapp}
+                </a>
               </li>
               <li>
                 <a href={`mailto:${CLINIC_PROFILE.email}`}>{CLINIC_PROFILE.email}</a>
               </li>
               <li>
-                <a href={CLINIC_PROFILE.instagram} target="_blank" rel="noreferrer">
+                <a href={CLINIC_PROFILE.instagram} target="_blank" rel="noreferrer" dir="ltr">
                   {CLINIC_PROFILE.instagramHandle}
                 </a>
               </li>
@@ -66,7 +76,7 @@ export function SiteFooter() {
                   href={CLINIC_PROFILE.instagram}
                   target="_blank"
                   rel="noreferrer"
-                  aria-label="NUV on Instagram"
+                  aria-label={f.instagramLabel}
                   className="block w-6"
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4">
@@ -80,38 +90,44 @@ export function SiteFooter() {
           </div>
 
           <div>
-            <h3 className="h3">Address</h3>
+            <h3 className="h3">{f.address}</h3>
             <div className="rule" />
             <p className="paragraph-sm paragraph-short">
-              {CLINIC_PROFILE.address[0]}
+              {f.addressLines[0]}
               <br />
-              {CLINIC_PROFILE.address[1]}
+              {f.addressLines[1]}
+            </p>
+            <p className="paragraph-sm paragraph-short mt-2">
+              <a href={CLINIC_PROFILE.mapsHref} target="_blank" rel="noreferrer">
+                {f.directions}
+              </a>
             </p>
             <p className="paragraph-sm paragraph-short mt-3">
-              Led by {CLINIC_PROFILE.owner}
+              {f.ledBy}
             </p>
           </div>
 
           <div>
-            <h3 className="h3">Hours</h3>
+            <h3 className="h3">{f.hours}</h3>
             <div className="rule" />
             <p className="paragraph-sm paragraph-short">
-              Mon to Wed: 9 am – 6 pm
-              <br />
-              Thu: 9 am – 7 pm
-              <br />
-              Fri: 9 am – 4 pm · Sat: 9 am – 1 pm
+              {f.hoursLines.map((line, index) => (
+                <span key={line}>
+                  {index > 0 ? <br /> : null}
+                  {line}
+                </span>
+              ))}
             </p>
           </div>
 
           <div>
-            <h3 className="h3">Newsletter</h3>
+            <h3 className="h3">{f.newsletter}</h3>
             <div className="rule" />
             <p className="paragraph-sm paragraph-short mb-3">
-              Want to know about the goings on around the clinic? Get the NUV news.
+              {f.newsletterBody}
             </p>
             {subscribed ? (
-              <p className="paragraph-md form-success">Thank you! Your submission has been received!</p>
+              <p className="paragraph-md form-success">{f.subscribed}</p>
             ) : (
               <form
                 className="flex flex-col items-start gap-3"
@@ -122,7 +138,7 @@ export function SiteFooter() {
                 }}
               >
                 <label className="sr-only" htmlFor="footer-email">
-                  Email Address
+                  {f.emailLabel}
                 </label>
                 <input
                   id="footer-email"
@@ -130,11 +146,11 @@ export function SiteFooter() {
                   required
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="Email Address"
+                  placeholder={f.emailLabel}
                   className="newsletter-input"
                 />
                 <button type="submit" className="button">
-                  Subscribe
+                  {f.subscribe}
                 </button>
               </form>
             )}
@@ -149,18 +165,19 @@ export function SiteFooter() {
               <p className="paragraph-sm paragraph-short mb-0">© NUV {COPYRIGHT_YEAR}</p>
             </div>
             <div className="col col-6">
-              <Link href="/privacy" className="paragraph-sm paragraph-short mb-0 no-underline">
-                Privacy Policy
+              <Link href={localePath(lang, "/privacy")} className="paragraph-sm paragraph-short mb-0 no-underline">
+                {f.privacy}
               </Link>
             </div>
-            <div className="col col-4 text-right">
+            <div className="col col-4 text-end">
               <span className="paragraph-sm paragraph-short mb-0">
-                Designed with care in Khan Yunis, Gaza
+                {f.madeIn}
               </span>
             </div>
           </div>
         </div>
       </div>
+      <WhatsAppButton />
     </footer>
   );
 }

@@ -9,7 +9,15 @@ export type WhyItem = { title: string; body: string };
  * the page scrolls, with the numerals bleeding off the edges. Vertical scroll
  * is translated into horizontal movement; below 992px the cards simply stack.
  */
-export function WhyScroller({ items }: { items: WhyItem[] }) {
+export function WhyScroller({
+  items,
+  title = "Why Choose Us",
+  label = "Why choose NUV",
+}: {
+  items: WhyItem[];
+  title?: string;
+  label?: string;
+}) {
   const section = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
 
@@ -28,7 +36,8 @@ export function WhyScroller({ items }: { items: WhyItem[] }) {
       if (distance <= 0) return;
       const progress = Math.min(1, Math.max(0, -rect.top / distance));
       const travel = Math.max(0, rail.scrollWidth - window.innerWidth);
-      rail.style.transform = `translate3d(${-progress * travel}px, 0, 0)`;
+      const rtl = getComputedStyle(rail).direction === "rtl";
+      rail.style.transform = `translate3d(${(rtl ? 1 : -1) * progress * travel}px, 0, 0)`;
     };
     const onScroll = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
@@ -44,12 +53,12 @@ export function WhyScroller({ items }: { items: WhyItem[] }) {
   }, []);
 
   return (
-    <section className="section why" ref={section} aria-label="Why choose NUV">
+    <section className="section why" ref={section} aria-label={label}>
       <div className="why-sticky">
         <div className="container why-head">
           <div className="row flush">
             <div className="col col-12">
-              <h2 className="h2">Why Choose Us</h2>
+              <h2 className="h2">{title}</h2>
             </div>
           </div>
         </div>

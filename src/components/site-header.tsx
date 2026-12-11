@@ -1,18 +1,47 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { useLocale, useUi } from "@/components/locale-provider";
 import { BookOnline } from "@/components/marketing/book-online";
 import { Roll } from "@/components/marketing/roll";
+import { localePath, switchLocalePath } from "@/lib/i18n";
 
-export const MARKETING_NAV = [
-  { label: "Home", href: "/" },
-  { label: "About", href: "/about" },
-  { label: "Services", href: "/services" },
-  { label: "New Patients", href: "/new-patients" },
-  { label: "Contact", href: "/contact" },
-] as const;
+/** Both languages side by side (عربي | EN); the current one is highlighted. */
+export function LanguageSwitch({ className }: { className?: string }) {
+  const lang = useLocale();
+  const pathname = usePathname() ?? "/";
+  const options: { code: "ar" | "en"; label: string; title: string }[] = [
+    { code: "ar", label: "عربي", title: "اقرأ الموقع بالعربية" },
+    { code: "en", label: "EN", title: "Read this site in English" },
+  ];
+  return (
+    <span className={`lang-switch ${className ?? ""}`.trim()} role="group" aria-label="Language / اللغة">
+      {options.map((option, index) => (
+        <span key={option.code} className="contents">
+          {index > 0 ? <span className="lang-switch__sep" aria-hidden="true">|</span> : null}
+          {option.code === lang ? (
+            <span className="lang-switch__item is-active" lang={option.code} aria-current="true">
+              {option.label}
+            </span>
+          ) : (
+            <Link
+              href={switchLocalePath(pathname, option.code)}
+              hrefLang={option.code}
+              lang={option.code}
+              title={option.title}
+              className="lang-switch__item"
+            >
+              {option.label}
+            </Link>
+          )}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 /**
  * Reference navigation: no logo on desktop, six equal two-column cells with the
@@ -21,6 +50,8 @@ export const MARKETING_NAV = [
  */
 export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const lang = useLocale();
+  const ui = useUi();
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -39,23 +70,24 @@ export function SiteHeader() {
   return (
     <>
       <a href="#main" className="skip-link">
-        Skip to Main Content
+        {ui.skip}
       </a>
 
       <header className="nav">
         <div className="container">
           <nav aria-label="Primary" className="nav-desktop row flush">
-            {MARKETING_NAV.map((item) => (
-              <div key={item.href} className="col col-2">
-                <Link href={item.href} className="nav-link">
+            {ui.nav.map((item) => (
+              <div key={item.href} className="col nav-cell">
+                <Link href={localePath(lang, item.href)} className="nav-link">
                   {item.label}
                 </Link>
               </div>
             ))}
-            <div className="col col-2">
+            <div className="col nav-cell nav-cell-split">
               <button type="button" data-book-online className="nav-link gold">
-                Book Online
+                {ui.bookOnline}
               </button>
+              <LanguageSwitch />
             </div>
           </nav>
 
@@ -66,42 +98,46 @@ export function SiteHeader() {
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen(true)}
             >
-              Menu
+              {ui.menu}
             </button>
-            <button type="button" data-book-online className="button">
-              <Roll>Book Online</Roll>
-            </button>
+            <div className="flex items-center gap-4">
+              <LanguageSwitch />
+              <button type="button" data-book-online className="button">
+                <Roll>{ui.bookOnline}</Roll>
+              </button>
+            </div>
           </div>
         </div>
       </header>
 
       {menuOpen ? (
-        <div className="mobile-panel" role="dialog" aria-modal="true" aria-label="Menu">
+        <div className="mobile-panel" role="dialog" aria-modal="true" aria-label={ui.menu}>
           <div className="mobile-panel__top">
             <button type="button" className="menu-toggle" onClick={() => setMenuOpen(false)}>
-              Close
+              {ui.close}
             </button>
             <button type="button" data-book-online className="button" onClick={() => setMenuOpen(false)}>
-              <Roll>Book Online</Roll>
+              <Roll>{ui.bookOnline}</Roll>
             </button>
           </div>
           <nav className="flex flex-col" aria-label="Mobile">
-            {MARKETING_NAV.map((item) => (
-              <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>
+            {ui.nav.map((item) => (
+              <Link key={item.href} href={localePath(lang, item.href)} onClick={() => setMenuOpen(false)}>
                 {item.label}
               </Link>
             ))}
           </nav>
           <div className="mt-auto flex flex-col gap-2">
             <Link href="/book" onClick={() => setMenuOpen(false)}>
-              Appointment
+              {ui.mobileExtra.appointment}
             </Link>
             <Link href="/login" onClick={() => setMenuOpen(false)}>
-              Patient sign in
+              {ui.mobileExtra.signIn}
             </Link>
             <Link href="/clinic" onClick={() => setMenuOpen(false)}>
-              Clinic platform
+              {ui.mobileExtra.platform}
             </Link>
+            <LanguageSwitch />
           </div>
         </div>
       ) : null}

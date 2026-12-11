@@ -2,6 +2,7 @@
 
 import { Children, useCallback, useEffect, useRef, useState } from "react";
 
+import { useLocale, useUi } from "@/components/locale-provider";
 import { ArrowIcon } from "@/components/marketing/roll";
 
 /**
@@ -22,13 +23,17 @@ export function Carousel({
   const viewport = useRef<HTMLDivElement>(null);
   const count = Children.count(children);
   const [index, setIndex] = useState(0);
+  const rtl = useLocale() === "ar";
+  // In right-to-left layouts scrollLeft runs from 0 to negative values.
+  const sign = rtl ? -1 : 1;
+  const ui = useUi().carousel;
 
   const sync = useCallback(() => {
     const node = viewport.current;
     if (!node) return;
     const first = node.firstElementChild as HTMLElement | null;
     const step = first ? first.offsetWidth + 40 : node.clientWidth;
-    setIndex(Math.round(node.scrollLeft / step));
+    setIndex(Math.round(Math.abs(node.scrollLeft) / step));
   }, []);
 
   useEffect(() => {
@@ -43,7 +48,7 @@ export function Carousel({
     if (!node) return;
     const first = node.firstElementChild as HTMLElement | null;
     const step = first ? first.offsetWidth + 40 : node.clientWidth;
-    node.scrollBy({ left: direction * step, behavior: "smooth" });
+    node.scrollBy({ left: direction * step * sign, behavior: "smooth" });
   };
 
   return (
@@ -52,8 +57,8 @@ export function Carousel({
         {children}
       </div>
       <div className="slider-nav">
-        <button type="button" className="button slider-btn" onClick={() => go(-1)} aria-label="Previous slide">
-          <span className="btn-icon">
+        <button type="button" className="button slider-btn" onClick={() => go(-1)} aria-label={ui.prev}>
+          <span className={rtl ? "btn-icon rotate-180" : "btn-icon"}>
             <ArrowIcon />
           </span>
         </button>
@@ -63,19 +68,19 @@ export function Carousel({
               key={i}
               type="button"
               className="dot"
-              aria-label={`Go to slide ${i + 1}`}
+              aria-label={ui.goTo(i + 1)}
               aria-current={i === index}
               onClick={() => {
                 const node = viewport.current;
                 const first = node?.firstElementChild as HTMLElement | null;
                 if (!node || !first) return;
-                node.scrollTo({ left: i * (first.offsetWidth + 40), behavior: "smooth" });
+                node.scrollTo({ left: sign * i * (first.offsetWidth + 40), behavior: "smooth" });
               }}
             />
           ))}
         </div>
-        <button type="button" className="button slider-btn" onClick={() => go(1)} aria-label="Next slide">
-          <span className="btn-icon rotate-180">
+        <button type="button" className="button slider-btn" onClick={() => go(1)} aria-label={ui.next}>
+          <span className={rtl ? "btn-icon" : "btn-icon rotate-180"}>
             <ArrowIcon />
           </span>
         </button>
